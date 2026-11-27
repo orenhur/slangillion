@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { TIERS } from "@/lib/data";
+import { suggestCorrection } from "@/lib/recognition";
 import {
   advance,
   challengeNumber,
@@ -39,6 +40,7 @@ export default function Game() {
     [game, setGame] = useState<GameState | null>(null),
     [answer, setAnswer] = useState(""),
     [answerError, setAnswerError] = useState(""),
+    [suggestion, setSuggestion] = useState<string | null>(null),
     [now, setNow] = useState(0),
     [notice, setNotice] = useState(""),
     [shareFallback, setShareFallback] = useState(""),
@@ -56,6 +58,7 @@ export default function Game() {
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   function save(next: GameState) {
     setAnswerError("");
+    setSuggestion(null);
     stateRef.current = next;
     setGame(next);
     try {
@@ -96,6 +99,7 @@ export default function Game() {
         stateRef.current = saved;
         setGame(saved);
         setAnswer("");
+        setSuggestion(null);
         setShareFallback("");
         setReported(false);
         setWelcomeOpen(true);
@@ -113,6 +117,7 @@ export default function Game() {
         stateRef.current = next;
         setGame(next);
         setAnswerError("");
+        setSuggestion(null);
         try {
           localStorage.setItem(storageKey(next.date), JSON.stringify(next));
         } catch {
@@ -130,6 +135,7 @@ export default function Game() {
       setGame(saved);
       setAnswer("");
       setAnswerError("");
+      setSuggestion(null);
       setReported(false);
       dateRef.current = saved.date;
       setDate(saved.date);
@@ -181,6 +187,7 @@ export default function Game() {
     ) {
       setAnswer("");
       setAnswerError("");
+      setSuggestion(null);
       setReported(false);
     }
     stateRef.current = current;
@@ -215,7 +222,18 @@ export default function Game() {
       return;
     }
     setNotice("");
-    const nextState = submit(state, answer, Date.now());
+    const time = Date.now();
+    if (!suggestion && time < state.deadline) {
+      const correction = suggestCorrection(
+        dailyQuestions(state.date)[state.index].id,
+        answer,
+      );
+      if (correction) {
+        setSuggestion(correction);
+        return;
+      }
+    }
+    const nextState = submit(state, suggestion ?? answer, time);
     if (nextState === state) {
       setAnswerError("Slang not recognized! Try another word.");
       setReported(false);
@@ -416,6 +434,9 @@ export default function Game() {
               </div>
               <form
                 className="station-form"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && e.repeat) e.preventDefault();
+                }}
                 onSubmit={(e) => {
                   e.preventDefault();
                   lock();
@@ -431,12 +452,19 @@ export default function Game() {
                   onChange={(e) => {
                     setAnswer(e.target.value);
                     setAnswerError("");
+                    setSuggestion(null);
                     setReported(false);
                     if (notice === "Enter an expression before submitting.")
                       setNotice("");
                   }}
                   aria-invalid={!!answerError}
-                  aria-describedby={answerError ? "answer-error" : undefined}
+                  aria-describedby={
+                    suggestion
+                      ? "answer-suggestion"
+                      : answerError
+                        ? "answer-error"
+                        : undefined
+                  }
                   maxLength={80}
                   autoComplete="off"
                   autoCapitalize="none"
@@ -449,14 +477,36 @@ export default function Game() {
                     {answerError}
                   </p>
                 )}
+                {suggestion && (
+                  <p
+                    id="answer-suggestion"
+                    className="answer-suggestion"
+                    role="status"
+                  >
+                    Did you mean <strong>{suggestion}</strong>?
+                  </p>
+                )}
                 <button className="primary station-submit" type="submit">
-                  Lock it in{" "}
+                  {suggestion ? "Yes, submit" : "Lock it in"}{" "}
                   <span>
                     <Arrow down />
                   </span>
                 </button>
+                {suggestion && (
+                  <button
+                    className="text-button suggestion-edit"
+                    type="button"
+                    onClick={() => {
+                      setSuggestion(null);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    Edit answer
+                  </button>
+                )}
                 <span className="station-key-hint" aria-hidden="true">
-                  <kbd>↵</kbd> Enter to lock in
+                  <kbd>↵</kbd>{" "}
+                  {suggestion ? "Enter to confirm" : "Enter to lock in"}
                 </span>
               </form>
               {answerError && (

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { SLANG_BANK, OVERHAULED_QUESTIONS } from "../lib/slang-bank";
 import { QUESTIONS, TIERS } from "../lib/data";
 import { QUESTIONS as LEGACY } from "../lib/legacy-data";
-import { recognize, normalize } from "../lib/recognition";
+import { recognize, normalize, suggestCorrection } from "../lib/recognition";
 import {
   advance,
   dailyQuestions,
@@ -18,7 +18,7 @@ import {
 test("every canonical and registered alias resolves to exactly one answer and inherits its score", () => {
   for (const q of OVERHAULED_QUESTIONS) {
     const rows = SLANG_BANK.filter((a) => a.question === q);
-    assert.ok(rows.length >= 20 && rows.length <= 45, `${q}: ${rows.length}`);
+    assert.ok(rows.length >= 45, `${q}: ${rows.length}`);
     const seen = new Set<string>();
     for (const entry of rows) {
       assert.equal(entry.points, TIERS[entry.tier - 1].points);
@@ -253,4 +253,33 @@ test("modern results cannot restore an invalid answer as a completed round", () 
     ],
   };
   assert.equal(restore(JSON.stringify(invalid), s.date), null);
+});
+
+test("close spellings require confirmation and genuine slang submits directly", () => {
+  assert.equal(suggestCorrection("poor", "brok"), "broke");
+  assert.equal(suggestCorrection("poor", "borke"), "broke");
+  assert.equal(suggestCorrection("poor", "brokke"), "broke");
+  assert.equal(suggestCorrection("poor", "brake"), null);
+  assert.equal(suggestCorrection("poor", "not broke"), null);
+  assert.equal(suggestCorrection("lying", "no cap"), null);
+  assert.equal(suggestCorrection("friend", "fam"), null);
+  assert.equal(suggestCorrection("lying", "cappin"), null);
+  assert.equal(suggestCorrection("laughing", "lmaooo"), null);
+
+  const date = "2026-11-04";
+  const index = dailyQuestions(date).findIndex(
+    (question) => question.id === "poor",
+  );
+  assert.ok(index >= 0);
+  let state = newGame(date, 1000);
+  for (const question of dailyQuestions(date).slice(0, index))
+    state = advance(submit(state, question.answers[0].canonical, 1001), 1002);
+
+  assert.equal(submit(state, "brok", 1003), state);
+  assert.equal(submit(state, "brokke", 1003), state);
+  assert.equal(submit(state, "broke", 1003).results.at(-1)?.canonical, "broke");
+  assert.equal(
+    submit(state, "broke", state.deadline).results.at(-1)?.points,
+    0,
+  );
 });

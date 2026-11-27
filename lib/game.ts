@@ -1,8 +1,13 @@
 import { QUESTIONS, type Tier } from "./data";
 import { QUESTIONS as LEGACY_QUESTIONS } from "./legacy-data";
-import { recognize } from "./recognition";
+import { recognize, suggestCorrection, type BankVersion } from "./recognition";
 import { recognize as recognizeV2 } from "./recognition-v2";
 import { recognize as recognizeV3 } from "./recognition-v3";
+import {
+  PREVIOUS_UNDERGROUND_ANSWERS,
+  PRE_RARITY_UNDERGROUND_ANSWERS,
+  PRE_RARITY_TIERS,
+} from "./slang-bank";
 import { TIERS } from "./tiers";
 export { normalize } from "./recognition";
 export const ROUND_MS = 25_000;
@@ -13,7 +18,7 @@ export type Result = {
   tier: Tier | 5 | null;
   points: number;
   timedOut: boolean;
-  recognitionVersion?: 2 | 3 | 4;
+  recognitionVersion?: 2 | 3 | 4 | BankVersion;
 };
 export type GameState = {
   version: 1 | 2;
@@ -44,19 +49,75 @@ export function dailyQuestions(date: string) {
   }
   return pool.slice(0, 7);
 }
+function evaluateCurrentBank(
+  questionId: string,
+  input: string,
+  timedOut: boolean,
+  recognitionVersion: BankVersion,
+): Result {
+  const a = timedOut
+    ? undefined
+    : recognize(questionId, input, recognitionVersion)?.answer;
+  const tier =
+    recognitionVersion === 6 && a
+      ? (PRE_RARITY_TIERS.get(`${questionId}:${a.canonical}`) ?? a.tier)
+      : (a?.tier ?? null);
+  return {
+    questionId,
+    answer: input.trim().slice(0, 80),
+    canonical: a?.canonical ?? null,
+    tier,
+    points: tier ? TIERS[tier - 1].points : 0,
+    timedOut,
+    recognitionVersion,
+  };
+}
 export function evaluate(
   questionId: string,
   input: string,
   timedOut = false,
 ): Result {
-  const a = timedOut ? undefined : recognize(questionId, input)?.answer;
+  return evaluateCurrentBank(questionId, input, timedOut, 8);
+}
+function evaluateV7(
+  questionId: string,
+  input: string,
+  timedOut: boolean,
+): Result {
+  return evaluateCurrentBank(questionId, input, timedOut, 7);
+}
+function evaluateV6(
+  questionId: string,
+  input: string,
+  timedOut: boolean,
+): Result {
+  return evaluateCurrentBank(questionId, input, timedOut, 6);
+}
+function evaluateV5(
+  questionId: string,
+  input: string,
+  timedOut: boolean,
+): Result {
+  return evaluateCurrentBank(questionId, input, timedOut, 5);
+}
+function evaluateV4(
+  questionId: string,
+  input: string,
+  timedOut: boolean,
+): Result {
+  const result = evaluateV5(questionId, input, timedOut);
+  const previousTop = PREVIOUS_UNDERGROUND_ANSWERS[questionId];
+  // Every newly promoted answer previously earned 85 points.
+  const tier =
+    result.canonical === previousTop
+      ? 4
+      : result.canonical === PRE_RARITY_UNDERGROUND_ANSWERS[questionId]
+        ? 3
+        : result.tier;
   return {
-    questionId,
-    answer: input.trim().slice(0, 80),
-    canonical: a?.canonical ?? null,
-    tier: a?.tier ?? null,
-    points: a?.points ?? 0,
-    timedOut,
+    ...result,
+    tier,
+    points: tier ? TIERS[tier - 1].points : 0,
     recognitionVersion: 4,
   };
 }
@@ -94,7 +155,14 @@ function evaluateV3(
 }
 export function resultTier(result: Result | undefined): Tier | null {
   if (!result?.tier) return null;
-  if (result.recognitionVersion === 4) return result.tier as Tier;
+  if (
+    result.recognitionVersion === 4 ||
+    result.recognitionVersion === 5 ||
+    result.recognitionVersion === 6 ||
+    result.recognitionVersion === 7 ||
+    result.recognitionVersion === 8
+  )
+    return result.tier as Tier;
   return result.tier <= 2
     ? 1
     : result.tier === 5
@@ -161,7 +229,11 @@ export function submit(
     input,
     now >= state.deadline,
   );
-  if (!result.timedOut && !result.tier) return state;
+  if (
+    !result.timedOut &&
+    (!result.tier || suggestCorrection(result.questionId, input))
+  )
+    return state;
   return { ...state, phase: "reveal", results: [...state.results, result] };
 }
 export function advance(state: GameState, now = Date.now()): GameState {
@@ -204,17 +276,27 @@ export function restore(raw: string | null, date: string): GameState | null {
         r.recognitionVersion !== undefined &&
         r.recognitionVersion !== 2 &&
         r.recognitionVersion !== 3 &&
-        r.recognitionVersion !== 4
+        r.recognitionVersion !== 4 &&
+        r.recognitionVersion !== 5 &&
+        r.recognitionVersion !== 6 &&
+        r.recognitionVersion !== 7 &&
+        r.recognitionVersion !== 8
       )
         return null;
-      const checked =
-        r.recognitionVersion === 4
-          ? evaluate(r.questionId, r.answer, r.timedOut)
-          : r.recognitionVersion === 3
-            ? evaluateV3(r.questionId, r.answer, r.timedOut)
-            : r.recognitionVersion === 2
-              ? evaluateV2(r.questionId, r.answer, r.timedOut)
-              : evaluateLegacy(r.questionId, r.answer, r.timedOut);
+      const evaluator = {
+        2: evaluateV2,
+        3: evaluateV3,
+        4: evaluateV4,
+        5: evaluateV5,
+        6: evaluateV6,
+        7: evaluateV7,
+        8: evaluate,
+      };
+      const checked = (
+        r.recognitionVersion === undefined
+          ? evaluateLegacy
+          : evaluator[r.recognitionVersion]
+      )(r.questionId, r.answer, r.timedOut);
       if (r.recognitionVersion !== undefined && !r.timedOut && !checked.tier)
         return null;
       if (

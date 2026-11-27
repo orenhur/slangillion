@@ -11,19 +11,39 @@ const categories = [
     id: "attractive",
     reject: "trim",
     valid: "face card never decline",
+    confirm: true,
     canonical: "face card never declines",
   },
-  { id: "poor", reject: "brake", valid: "brokke", canonical: "broke" },
+  {
+    id: "poor",
+    reject: "brake",
+    valid: "brok",
+    canonical: "broke",
+    confirm: true,
+  },
   { id: "lying", reject: "fraud", valid: "cappin", canonical: "cap" },
   {
     id: "angry",
     reject: "crushing out",
     valid: "crashng out",
+    confirm: true,
     canonical: "crash out",
   },
-  { id: "partying", reject: "good vibes", valid: "turntt", canonical: "turnt" },
+  {
+    id: "partying",
+    reject: "good vibes",
+    valid: "turntt",
+    canonical: "turnt",
+    confirm: true,
+  },
   { id: "laughing", reject: "silly", valid: "lmaooo", canonical: "lmao" },
-  { id: "talking", reject: "vaping", valid: "yaping", canonical: "yap" },
+  {
+    id: "talking",
+    reject: "vaping",
+    valid: "yaping",
+    canonical: "yap",
+    confirm: true,
+  },
 ];
 function fixtureFor(id: string): GameState {
   for (let day = 1; day <= 100; day++) {
@@ -41,7 +61,7 @@ function fixtureFor(id: string): GameState {
   throw new Error(`No fixture for ${id}`);
 }
 for (const row of categories)
-  test(`${row.id}: rejected attempts stay editable; autocorrect locks exactly once`, async ({
+  test(`${row.id}: rejected attempts stay editable and accepted answers lock once`, async ({
     page,
   }) => {
     const state = fixtureFor(row.id);
@@ -94,14 +114,26 @@ for (const row of categories)
     await expect(page.getByRole("status")).toContainText("Enter an expression");
     await page.getByLabel("Your slang expression").fill(row.valid);
     await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
-    await page.locator("form").evaluate((form) => {
-      form.dispatchEvent(
-        new Event("submit", { bubbles: true, cancelable: true }),
+    const input = page.getByLabel("Your slang expression");
+    await input.press("Enter");
+    if (row.confirm) {
+      await expect(page.locator("#answer-suggestion")).toHaveText(
+        `Did you mean ${row.canonical}?`,
       );
-      form.dispatchEvent(
-        new Event("submit", { bubbles: true, cancelable: true }),
-      );
-    });
+      await expect(input).toHaveValue(row.valid);
+      expect(
+        await page.evaluate(
+          (date) => localStorage.getItem(`slangillion:v1:${date}`),
+          state.date,
+        ),
+      ).toBe(before);
+      await page.getByRole("button", { name: "Edit answer" }).click();
+      await expect(input).toBeFocused();
+      await expect(page.locator("#answer-suggestion")).toHaveCount(0);
+      await input.press("Enter");
+      if (row.id === "poor") await input.press("Enter");
+      else await page.getByRole("button", { name: "Yes, submit" }).click();
+    }
     await expect(page.locator(".reveal h1")).toHaveText(row.canonical);
     const saved = await page.evaluate(
       (date) => JSON.parse(localStorage.getItem(`slangillion:v1:${date}`)!),
@@ -114,10 +146,10 @@ for (const row of categories)
     expect(saved.results.at(-1).points).toBeGreaterThan(0);
   });
 
-test("invalid retries cannot extend the original countdown", async ({
+test("a pending correction expires with the original countdown", async ({
   page,
 }) => {
-  const state = fixtureFor("laughing");
+  const state = fixtureFor("poor");
   const now = state.deadline - 25000;
   await page.clock.install({ time: new Date(now) });
   await page.addInitScript(
@@ -130,11 +162,13 @@ test("invalid retries cannot extend the original countdown", async ({
   );
   await page.goto("/");
   await page.getByRole("button", { name: "RESUME DAILY" }).click();
-  await page.getByLabel("Your slang expression").fill("silly");
+  await page.getByLabel("Your slang expression").fill("brok");
   await page.getByLabel("Your slang expression").press("Enter");
-  await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
+  await expect(page.locator("#answer-suggestion")).toHaveText(
+    "Did you mean broke?",
+  );
   await page.clock.fastForward(26000);
   await expect(page.getByText("TIME’S UP", { exact: true })).toBeVisible();
   await expect(page.locator(".points")).toContainText("+0");
-  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  await expect(page.locator("#answer-suggestion")).toHaveCount(0);
 });

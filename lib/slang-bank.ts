@@ -1,3 +1,6 @@
+import { REGIONAL_AND_ERA_GROUPS } from "./slang-bank-regional";
+import { RARITY_REVIEW } from "./slang-rarity-review";
+import { EXPANSION_GROUPS } from "./slang-bank-expansion";
 import { normalize } from "./normalization";
 import type { Tier as SourceTier } from "./legacy-data";
 import { TIERS, type Tier } from "./tiers";
@@ -948,6 +951,31 @@ const scoreReviews: Record<string, SourceTier> = {
   "tired:out of juice": 3,
 };
 const meanings: Record<string, string> = {
+  "money:motza": "Australian slang for a large sum of money.",
+  "money:a pony": "British money slang for £25.",
+  "money:a monkey": "British money slang for £500.",
+  "friend:our kid":
+    "Northern English familiar address, especially for a sibling or close associate.",
+  "friend:kaki":
+    "Singaporean and Malaysian colloquial term for a buddy or companion.",
+  "attractive:chio": "Singlish for attractive or pretty.",
+  "leaving:do the harry":
+    "Australian expression for leaving quietly or disappearing.",
+  "lying:flimflamming": "Older informal term for deceiving or swindling.",
+  "excellent:shiok": "Singlish expression of strong approval or enjoyment.",
+  "angry:ropeable":
+    "Australian and New Zealand slang for being extremely angry.",
+  "tired:stuffed": "Australian informal description of being exhausted.",
+  "rich:in clover": "Older idiom for living in comfort and prosperity.",
+  "poor:not a brass farthing": "British idiom for having no money at all.",
+  "partying:bashment":
+    "Caribbean slang for a party, especially one with dancehall music.",
+  "laughing:im in bulk": "Irish slang for laughing hard.",
+  "talking:gabble": "To talk rapidly and indistinctly.",
+  "showing off:aura farming":
+    "Online slang for deliberately doing things to look impressive or cool.",
+  "embarrassing:paiseh":
+    "Singlish and Malaysian colloquial expression for feeling embarrassed.",
   "friend:jit":
     "Florida/US regional address for a younger person or acquaintance; included as requested familiar address, not a universal synonym for close friend.",
   "friend:my guy":
@@ -964,7 +992,60 @@ const meanings: Record<string, string> = {
   "attractive:dollface":
     "Established informal affectionate/appearance address, not a plain adjective synonym.",
 };
+const wordNet =
+  "https://github.com/globalwordnet/english-wordnet/blob/main/src/yaml";
+const genZDataset =
+  "https://github.com/kaspercools/genz-dataset/blob/main/genz_slang.csv";
+const slangCheatSheet =
+  "https://github.com/th3gh0s8/Slang-Cheat-Sheet/blob/main/README.md";
+const australianGlossary =
+  "https://github.com/chhua014/Australian_Slang_Idioms/blob/main/index.html";
 const communitySources: Record<string, string> = {
+  "money:motza": australianGlossary,
+  "money:sugar": `${wordNet}/noun.possession.yaml`,
+  "leaving:do the harry": australianGlossary,
+  "leaving:hightail it": `${wordNet}/verb.motion.yaml`,
+  "lying:bamboozling": `${wordNet}/verb.communication.yaml`,
+  "excellent:you beauty": australianGlossary,
+  "excellent:poggers": genZDataset,
+  "tired:stuffed": australianGlossary,
+  "poor:down and out": `${wordNet}/noun.person.yaml`,
+  "partying:hot girl summer": genZDataset,
+  "talking:clack": `${wordNet}/verb.communication.yaml`,
+  "talking:gabble": `${wordNet}/noun.communication.yaml`,
+  "talking:jabber": `${wordNet}/noun.communication.yaml`,
+  "talking:kibitz": `${wordNet}/verb.communication.yaml`,
+  "talking:piffle": `${wordNet}/verb.communication.yaml`,
+  "talking:blabber": `${wordNet}/verb.communication.yaml`,
+  "talking:gibber": `${wordNet}/verb.communication.yaml`,
+  "talking:tittle tattle": `${wordNet}/verb.communication.yaml`,
+  "money:dinero": `${wordNet}/noun.possession.yaml`,
+  "money:shekels": `${wordNet}/noun.possession.yaml`,
+  "money:gelt": `${wordNet}/noun.possession.yaml`,
+  "money:lolly": `${wordNet}/noun.possession.yaml`,
+  "money:lucre": `${wordNet}/noun.possession.yaml`,
+  "money:boodle": `${wordNet}/noun.possession.yaml`,
+  "money:kale": `${wordNet}/noun.possession.yaml`,
+  "money:pelf": `${wordNet}/noun.possession.yaml`,
+  "money:wampum": `${wordNet}/noun.possession.yaml`,
+  "friend:sis": genZDataset,
+  "friend:pookie": slangCheatSheet,
+  "friend:gng": slangCheatSheet,
+  "attractive:zaddy": genZDataset,
+  "leaving:ttyl": slangCheatSheet,
+  "leaving:absquatulate": `${wordNet}/verb.motion.yaml`,
+  "leaving:beat a retreat": `${wordNet}/verb.motion.yaml`,
+  "lying:fib": `${wordNet}/noun.communication.yaml`,
+  "lying:taradiddle": `${wordNet}/noun.communication.yaml`,
+  "excellent:dank": genZDataset,
+  "excellent:a bop": genZDataset,
+  "laughing:sksksk": genZDataset,
+  "laughing:csl": genZDataset,
+  "laughing:guffaw": `${wordNet}/noun.communication.yaml`,
+  "laughing:belly laugh": `${wordNet}/noun.communication.yaml`,
+  "laughing:chortle": `${wordNet}/noun.communication.yaml`,
+  "talking:palaver": `${wordNet}/noun.communication.yaml`,
+  "embarrassing:and i oop": genZDataset,
   "friend:bro":
     "https://github.com/dinoducktank/slang_dictionary/blob/main/dictionary.py",
   "excellent:peak":
@@ -974,7 +1055,7 @@ const communitySources: Record<string, string> = {
   "laughing:lol":
     "https://github.com/dinoducktank/slang_dictionary/blob/main/dictionary.py",
 };
-export const UNDERGROUND_ANSWERS: Record<string, string> = {
+export const PREVIOUS_UNDERGROUND_ANSWERS: Record<string, string> = {
   money: "dead presidents",
   friend: "ride or die",
   attractive: "face card never declines",
@@ -991,8 +1072,29 @@ export const UNDERGROUND_ANSWERS: Record<string, string> = {
   "showing off": "humblebrag",
   embarrassing: "walk of shame",
 };
-export const SLANG_BANK: SlangEntry[] = Object.entries(groups).flatMap(
-  ([question, tiers]) =>
+export const PRE_RARITY_UNDERGROUND_ANSWERS: Record<string, string> = {
+  ...PREVIOUS_UNDERGROUND_ANSWERS,
+  money: "spondulicks",
+  friend: "woadie",
+  attractive: "a worldie",
+  leaving: "smoke bomb",
+  lying: "selling wolf tickets",
+  angry: "spitting feathers",
+  rich: "long money",
+  poor: "on the bones of your arse",
+  partying: "having it large",
+  talking: "chew the rag",
+  "showing off": "big timing",
+  embarrassing: "shame job",
+};
+const familiarAnswers = new Set([
+  "ride or die",
+  "crash out",
+  "spill the tea",
+  "walk of shame",
+]);
+const buildBank = (entries: typeof groups): SlangEntry[] =>
+  Object.entries(entries).flatMap(([question, tiers]) =>
     tiers.flatMap(([tier, rows]) =>
       rows.map((row) => {
         const [canonical, ...rawAliases] = row.split("|");
@@ -1006,11 +1108,11 @@ export const SLANG_BANK: SlangEntry[] = Object.entries(groups).flatMap(
         const source = communitySources[`${question}:${canonical}`];
         const sourceTier = scoreReviews[`${question}:${canonical}`] ?? tier;
         const reviewedTier: Tier =
-          UNDERGROUND_ANSWERS[question] === canonical
+          PRE_RARITY_UNDERGROUND_ANSWERS[question] === canonical
             ? 4
             : sourceTier === 1
               ? 1
-              : sourceTier <= 3
+              : sourceTier <= 3 || familiarAnswers.has(canonical)
                 ? 2
                 : 3;
         return {
@@ -1030,5 +1132,25 @@ export const SLANG_BANK: SlangEntry[] = Object.entries(groups).flatMap(
         };
       }),
     ),
+  );
+export const PRE_EXPANSION_BANK = buildBank(groups);
+const preRarityBank = [...PRE_EXPANSION_BANK, ...buildBank(EXPANSION_GROUPS)];
+export const PRE_RARITY_TIERS = new Map<string, Tier>();
+export const PRE_REGIONAL_BANK = preRarityBank.map((entry) => {
+  const tier = RARITY_REVIEW[entry.question]?.[entry.canonical];
+  if (tier === undefined) return entry;
+
+  PRE_RARITY_TIERS.set(`${entry.question}:${entry.canonical}`, entry.tier);
+  return { ...entry, tier, points: TIERS[tier - 1].points };
+});
+export const SLANG_BANK = [
+  ...PRE_REGIONAL_BANK,
+  ...buildBank(REGIONAL_AND_ERA_GROUPS),
+];
+export const UNDERGROUND_ANSWERS = Object.fromEntries(
+  SLANG_BANK.filter((entry) => entry.tier === 4).map((entry) => [
+    entry.question,
+    entry.canonical,
+  ]),
 );
 export const OVERHAULED_QUESTIONS = Object.keys(groups);

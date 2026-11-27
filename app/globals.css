@@ -2159,6 +2159,18 @@ html:has(.character-dialog[open]) {
   padding: 9px 10px;
   font-size: 13px;
 }
+.answer-suggestion {
+  color: #e8fcff;
+  background: #203139;
+  border-left: 2px solid #9bdee2;
+  margin: 0 0 12px;
+  padding: 9px 10px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.station-form .suggestion-edit {
+  margin-top: 8px;
+}
 .reveal .descent-stage {
   animation: station-accepted 0.35s ease-out;
 }

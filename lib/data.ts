@@ -1,5 +1,9 @@
 import { QUESTIONS as ORIGINAL_QUESTIONS } from "./legacy-data";
-import { SLANG_BANK } from "./slang-bank";
+import {
+  PRE_EXPANSION_BANK,
+  PRE_REGIONAL_BANK,
+  SLANG_BANK,
+} from "./slang-bank";
 export { TIERS } from "./tiers";
 export type { Tier } from "./tiers";
 export type Answer = {
@@ -14,17 +18,24 @@ export type Answer = {
 };
 export type Question = { id: string; label: string; answers: Answer[] };
 // Preserve the original category array order: the seeded daily shuffle is stable.
-export const QUESTIONS: Question[] = ORIGINAL_QUESTIONS.map((q) => ({
-  id: q.id,
-  label: q.label,
-  answers: SLANG_BANK.filter((a) => a.question === q.id).map((a) => ({
-    canonical: a.canonical,
-    variants: a.aliases,
-    aliases: a.aliases,
-    prompt: a.question,
-    tier: a.tier,
-    points: a.points,
-    explanation: a.explanation,
-    reviewStatus: a.reviewStatus,
-  })),
-}));
+const buildQuestions = (bank: typeof SLANG_BANK): Question[] =>
+  ORIGINAL_QUESTIONS.map((q) => ({
+    id: q.id,
+    label: q.label,
+    answers: bank
+      .filter((a) => a.question === q.id)
+      .map((a) => ({
+        canonical: a.canonical,
+        variants: a.aliases,
+        aliases: a.aliases,
+        prompt: a.question,
+        tier: a.tier,
+        points: a.points,
+        explanation: a.explanation,
+        reviewStatus: a.reviewStatus,
+      })),
+  }));
+
+export const QUESTIONS = buildQuestions(SLANG_BANK);
+export const PRE_EXPANSION_QUESTIONS = buildQuestions(PRE_EXPANSION_BANK);
+export const PRE_REGIONAL_QUESTIONS = buildQuestions(PRE_REGIONAL_BANK);

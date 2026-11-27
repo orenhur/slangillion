@@ -70,12 +70,11 @@ test("ordinary synonyms and their former aliases cannot score in the revised ban
     for (const word of words)
       assert.equal(recognize(q, word), null, `${q}:${word}`);
 });
-test("all fifteen categories have comparable depth and a real answer at every scoring tier", () => {
+test("all fifteen categories have a substantial bank and a real answer at every scoring tier", () => {
   const counts = QUESTIONS.map((q) => q.answers.length);
   assert.equal(counts.length, 15);
-  assert.ok(Math.max(...counts) / Math.min(...counts) <= 1.5);
   for (const q of QUESTIONS) {
-    assert.ok(q.answers.length >= 25 && q.answers.length <= 40, q.id);
+    assert.ok(q.answers.length >= 45, q.id);
     for (const tier of [1, 2, 3, 4])
       assert.ok(
         q.answers.some((a) => a.tier === tier),

@@ -45,3 +45,23 @@ All other entries are explicitly marked `pending-web-review`. Their meanings and
 - **guy/fella**: familiar friendly address, included by request rather than presented as universal friendship synonyms.
 
 The pending audit must check these senses, regional contexts, and remaining entries against actual definition-bearing sources before the research work can be described as complete. The game uses only curated deterministic matching; no live AI or external API judges answers.
+
+## Vocabulary expansion — November 27, 2026
+
+Direct requests to Wiktionary, Merriam-Webster, and Urban Dictionary returned HTTP 403 at the environment proxy. GitHub repository search, raw source files, and these definition-bearing datasets were accessible.
+
+- Open English WordNet supplied the informal money group, including *dinero*, *gelt*, and *boodle*, and corroborated older expressions such as *absquatulate*, *taradiddle*, and *guffaw*. [WordNet source files](https://github.com/globalwordnet/english-wordnet/tree/main/src/yaml)
+- The Gen Z dataset corroborated terms and context such as *zaddy*, *dank*, *sksksk*, and *and I oop*. [Gen Z slang dataset](https://github.com/kaspercools/genz-dataset/blob/main/genz_slang.csv)
+- The Slang Cheat Sheet corroborated informal address such as *pookie* and *gng* and the sign-off *ttyl*. [Slang Cheat Sheet](https://github.com/th3gh0s8/Slang-Cheat-Sheet/blob/main/README.md)
+
+Entries supported by an inspected definition carry its source link in the answer audit. Other additions were selected editorially and retain pending source status. The bank groups answers by prompt, so a word can only score where its intended sense fits. The expansion excludes normalized duplicates already accepted under the same prompt.
+
+## Regional, historical, and internet vocabulary pass
+
+The environment proxy returned HTTP 403 for direct requests to Wiktionary, Green’s Dictionary of Slang, and Urban Dictionary. The pass used accessible definitions alongside editorial review.
+
+- An Australian glossary provided definitions and examples for *motza*, *do the Harry*, *you beauty*, and *stuffed*. [Australian Slang and Idioms](https://github.com/chhua014/Australian_Slang_Idioms/blob/main/index.html)
+- Open English WordNet supplied historical or informal senses for entries including *sugar*, *jabber*, *kibitz*, and *piffle*. [WordNet source files](https://github.com/globalwordnet/english-wordnet/tree/main/src/yaml)
+- The Gen Z dataset documented *poggers* as an expression of excitement and *hot girl summer* as a phrase associated with going out and having fun. [Gen Z slang dataset](https://github.com/kaspercools/genz-dataset/blob/main/genz_slang.csv)
+
+The Singlish word list inspected contained spellings without definitions. Singlish entries reviewed editorially retain pending source status. [Singlish word list](https://github.com/fabkravmaga/singlish-dictionary/blob/master/singlish.dictionary)

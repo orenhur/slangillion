@@ -1,21 +1,35 @@
-import { QUESTIONS, type Answer } from "./data";
+import {
+  PRE_EXPANSION_QUESTIONS,
+  PRE_REGIONAL_QUESTIONS,
+  QUESTIONS,
+  type Answer,
+  type Question,
+} from "./data";
 import { normalize } from "./normalization";
 export { normalize } from "./normalization";
 export type Recognition = {
   answer: Answer;
   matchedBy: "canonical" | "alias" | "spelling" | "fuzzy";
 };
-const indexes = new Map(
-  QUESTIONS.map((question) => {
-    const canonical = new Map<string, Answer>();
-    const aliases = new Map<string, Answer>();
-    for (const answer of question.answers) {
-      canonical.set(normalize(answer.canonical), answer);
-      for (const alias of answer.aliases) aliases.set(normalize(alias), answer);
-    }
-    return [question.id, { canonical, aliases }] as const;
-  }),
-);
+const buildIndexes = (questions: Question[]) =>
+  new Map(
+    questions.map((question) => {
+      const canonical = new Map<string, Answer>();
+      const aliases = new Map<string, Answer>();
+      for (const answer of question.answers) {
+        canonical.set(normalize(answer.canonical), answer);
+        for (const alias of answer.aliases)
+          aliases.set(normalize(alias), answer);
+      }
+      return [question.id, { canonical, aliases }] as const;
+    }),
+  );
+const indexes = {
+  5: buildIndexes(PRE_EXPANSION_QUESTIONS),
+  6: buildIndexes(PRE_REGIONAL_QUESTIONS),
+  8: buildIndexes(QUESTIONS),
+};
+export type BankVersion = 5 | 6 | 7 | 8;
 function safeTokenTypo(input: string, target: string): boolean {
   if (input.length < 5 || !/^\p{L}+$/u.test(input) || !/^\p{L}+$/u.test(target))
     return false;
@@ -70,9 +84,10 @@ function safePhraseTypo(input: string, target: string): boolean {
 export function recognize(
   questionId: string,
   input: string,
+  version: BankVersion = 8,
 ): Recognition | null {
   if (input.length > 80) return null;
-  const index = indexes.get(questionId);
+  const index = indexes[version === 7 ? 6 : version].get(questionId);
   const key = normalize(input);
   if (!index || !key) return null;
   const direct = index.canonical.get(key);
@@ -105,4 +120,60 @@ export function recognize(
   return candidates.size === 1
     ? { answer: [...candidates.values()][0], matchedBy: "fuzzy" }
     : null;
+}
+
+// These misspellings were registered as aliases in older rounds.
+const typoAliases: Readonly<Record<string, string>> = {
+  angry: "crashng out",
+  attractive: "face card never decline",
+  partying: "turntt",
+  poor: "brokke",
+  talking: "yaping",
+};
+
+function closeTokenTypo(input: string, target: string) {
+  if (safeTokenTypo(input, target)) return true;
+  if (
+    Math.min(input.length, target.length) < 4 ||
+    !/^\p{L}+$/u.test(input) ||
+    !/^\p{L}+$/u.test(target) ||
+    Math.abs(input.length - target.length) !== 1
+  )
+    return false;
+
+  const [shorter, longer] =
+    input.length < target.length ? [input, target] : [target, input];
+  for (let i = 0; i < longer.length; i++)
+    if (longer.slice(0, i) + longer.slice(i + 1) === shorter) return true;
+  return false;
+}
+
+export function suggestCorrection(
+  questionId: string,
+  input: string,
+): string | null {
+  if (input.length > 80) return null;
+  const key = normalize(input);
+  const match = recognize(questionId, input);
+  if (match)
+    return match.matchedBy === "fuzzy" || typoAliases[questionId] === key
+      ? match.answer.canonical
+      : null;
+
+  const index = indexes[8].get(questionId);
+  if (!index || !key) return null;
+  const tokens = key.split(" ");
+  const candidates = new Set<string>();
+  for (const [candidate, answer] of [...index.canonical, ...index.aliases]) {
+    const target = candidate.split(" ");
+    if (tokens.length !== target.length) continue;
+    const differences = tokens.flatMap((token, i) =>
+      token === target[i] ? [] : [i],
+    );
+    if (differences.length !== 1) continue;
+    const [i] = differences;
+    if (closeTokenTypo(tokens[i], target[i])) candidates.add(answer.canonical);
+    if (candidates.size > 1) return null;
+  }
+  return candidates.values().next().value ?? null;
 }

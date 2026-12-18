@@ -1,6 +1,17 @@
+import {
+  dailyPromptIds,
+  FIRST_PUZZLE_DATE,
+  PUZZLE_DAY_MS,
+} from "./daily-puzzles";
+import { percentileLabel, scorePercentile } from "./score-percentile";
 import { QUESTIONS, type Tier } from "./data";
 import { QUESTIONS as LEGACY_QUESTIONS } from "./legacy-data";
-import { recognize, suggestCorrection, type BankVersion } from "./recognition";
+import {
+  CURRENT_BANK_VERSION,
+  recognize,
+  suggestCorrection,
+  type BankVersion,
+} from "./recognition";
 import { recognize as recognizeV2 } from "./recognition-v2";
 import { recognize as recognizeV3 } from "./recognition-v3";
 import {
@@ -34,20 +45,19 @@ export const challengeNumber = (date: string) =>
   Math.max(
     1,
     Math.floor(
-      (Date.parse(date + "T00:00:00Z") - Date.UTC(2026, 0, 1)) / 86400000,
+      (Date.parse(date) - Date.parse(FIRST_PUZZLE_DATE)) / PUZZLE_DAY_MS,
     ) + 1,
   );
+const questionsById = new Map(
+  QUESTIONS.map((question) => [question.id, question]),
+);
+
 export function dailyQuestions(date: string) {
-  let seed = 2166136261;
-  for (const c of date)
-    seed = Math.imul(seed ^ c.charCodeAt(0), 16777619) >>> 0;
-  const pool = [...QUESTIONS];
-  for (let i = pool.length - 1; i > 0; i--) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const j = seed % (i + 1);
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return pool.slice(0, 7);
+  return dailyPromptIds(date).map((id) => {
+    const question = questionsById.get(id);
+    if (!question) throw new Error(`Missing daily prompt: ${id}`);
+    return question;
+  });
 }
 function evaluateCurrentBank(
   questionId: string,
@@ -76,6 +86,27 @@ export function evaluate(
   questionId: string,
   input: string,
   timedOut = false,
+): Result {
+  return evaluateCurrentBank(questionId, input, timedOut, CURRENT_BANK_VERSION);
+}
+function evaluateV10(
+  questionId: string,
+  input: string,
+  timedOut: boolean,
+): Result {
+  return evaluateCurrentBank(questionId, input, timedOut, 10);
+}
+function evaluateV9(
+  questionId: string,
+  input: string,
+  timedOut: boolean,
+): Result {
+  return evaluateCurrentBank(questionId, input, timedOut, 9);
+}
+function evaluateV8(
+  questionId: string,
+  input: string,
+  timedOut: boolean,
 ): Result {
   return evaluateCurrentBank(questionId, input, timedOut, 8);
 }
@@ -160,7 +191,10 @@ export function resultTier(result: Result | undefined): Tier | null {
     result.recognitionVersion === 5 ||
     result.recognitionVersion === 6 ||
     result.recognitionVersion === 7 ||
-    result.recognitionVersion === 8
+    result.recognitionVersion === 8 ||
+    result.recognitionVersion === 9 ||
+    result.recognitionVersion === 10 ||
+    result.recognitionVersion === CURRENT_BANK_VERSION
   )
     return result.tier as Tier;
   return result.tier <= 2
@@ -280,7 +314,10 @@ export function restore(raw: string | null, date: string): GameState | null {
         r.recognitionVersion !== 5 &&
         r.recognitionVersion !== 6 &&
         r.recognitionVersion !== 7 &&
-        r.recognitionVersion !== 8
+        r.recognitionVersion !== 8 &&
+        r.recognitionVersion !== 9 &&
+        r.recognitionVersion !== 10 &&
+        r.recognitionVersion !== CURRENT_BANK_VERSION
       )
         return null;
       const evaluator = {
@@ -290,7 +327,10 @@ export function restore(raw: string | null, date: string): GameState | null {
         5: evaluateV5,
         6: evaluateV6,
         7: evaluateV7,
-        8: evaluate,
+        8: evaluateV8,
+        9: evaluateV9,
+        10: evaluateV10,
+        [CURRENT_BANK_VERSION]: evaluate,
       };
       const checked = (
         r.recognitionVersion === undefined
@@ -332,7 +372,9 @@ export function reconcileProgress(
 }
 export function shareText(s: GameState, url: string) {
   const icons = ["🩵", "💜", "🧡", "❤️"];
-  return `SLANGILLION #${String(challengeNumber(s.date)).padStart(3, "0")}\nHow deep is your slang?\nScore: ${total(s)}/700\n${s.results
+  const score = total(s);
+  const percentile = percentileLabel(scorePercentile(score));
+  return `SLANGILLION #${String(challengeNumber(s.date)).padStart(3, "0")}\nHow deep is your slang?\nScore: ${score}/700\nEstimated rank: ${percentile}\n${s.results
     .map((r) => {
       const tier = resultTier(r);
       return tier ? icons[tier - 1] : "⬛";

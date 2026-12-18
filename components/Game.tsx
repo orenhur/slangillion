@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { TIERS } from "@/lib/data";
-import { suggestCorrection } from "@/lib/recognition";
+import { normalize, suggestCorrection } from "@/lib/recognition";
 import {
   advance,
   challengeNumber,
@@ -18,8 +18,15 @@ import {
   type GameState,
 } from "@/lib/game";
 import Descent from "./descent/Descent";
+import ScoreBellCurve from "./ScoreBellCurve";
+import DailyHistory from "./DailyHistory";
 import Arrow from "./Arrow";
-import { readProgress, storageKey } from "@/lib/storage";
+import {
+  isDailyStorageKey,
+  readProgress,
+  readScoreHistory,
+  storageKey,
+} from "@/lib/storage";
 import { shareResults } from "@/lib/share";
 import Welcome from "./Welcome";
 import CharacterArt from "./CharacterArt";
@@ -34,10 +41,11 @@ import {
 } from "@/lib/characters";
 import Image from "next/image";
 import { WORLD_ASSETS, spriteAsset } from "@/lib/descent";
-export default function Game() {
+export default function Game({ archiveDate }: { archiveDate?: string }) {
   const [ready, setReady] = useState(false),
     [date, setDate] = useState(""),
     [game, setGame] = useState<GameState | null>(null),
+    [scores, setScores] = useState<ReturnType<typeof readScoreHistory>>([]),
     [answer, setAnswer] = useState(""),
     [answerError, setAnswerError] = useState(""),
     [suggestion, setSuggestion] = useState<string | null>(null),
@@ -61,6 +69,15 @@ export default function Game() {
     setSuggestion(null);
     stateRef.current = next;
     setGame(next);
+    if (archiveDate) return;
+    if (next.phase === "complete") {
+      setScores((history) =>
+        [
+          ...history.filter((entry) => entry.date !== next.date),
+          { date: next.date, points: total(next) },
+        ].sort((a, b) => a.date.localeCompare(b.date)),
+      );
+    }
     try {
       localStorage.setItem(storageKey(next.date), JSON.stringify(next));
     } catch {
@@ -71,12 +88,13 @@ export default function Game() {
   }
   useEffect(() => {
     const init = setTimeout(() => {
-      const today = utcDate();
+      const today = archiveDate ?? utcDate();
       const time = Date.now();
-      const saved = readProgress(today);
+      const saved = archiveDate ? null : readProgress(today);
       stateRef.current = saved;
       setGame(saved);
       setDate(today);
+      if (!archiveDate) setScores(readScoreHistory());
       setNow(time);
       try {
         const savedCharacter = characterId(localStorage.getItem(CHARACTER_KEY));
@@ -91,7 +109,7 @@ export default function Game() {
     const tick = () => {
       const time = Date.now();
       setNow(time);
-      const today = utcDate(time);
+      const today = archiveDate ?? utcDate(time);
       if (dateRef.current && dateRef.current !== today) {
         dateRef.current = today;
         setDate(today);
@@ -108,7 +126,7 @@ export default function Game() {
       }
       const state = stateRef.current;
       if (state?.phase === "answer" && time >= state.deadline) {
-        const latest = readProgress(today, state);
+        const latest = archiveDate ? state : readProgress(today, state);
         const next =
           latest?.phase === "answer" && time >= latest.deadline
             ? submit(latest, "", time)
@@ -118,6 +136,7 @@ export default function Game() {
         setGame(next);
         setAnswerError("");
         setSuggestion(null);
+        if (archiveDate) return;
         try {
           localStorage.setItem(storageKey(next.date), JSON.stringify(next));
         } catch {
@@ -128,6 +147,11 @@ export default function Game() {
     const id = setInterval(tick, 150);
     document.addEventListener("visibilitychange", tick);
     const sync = (event: StorageEvent) => {
+      if (archiveDate) return;
+      if (event.key === null || isDailyStorageKey(event.key)) {
+        // Keep saved history in sync when another tab completes a daily.
+        setScores(readScoreHistory());
+      }
       if (event.key !== storageKey(utcDate())) return;
       const saved = readProgress(utcDate(), stateRef.current);
       if (!saved || saved === stateRef.current) return;
@@ -147,7 +171,7 @@ export default function Game() {
       document.removeEventListener("visibilitychange", tick);
       window.removeEventListener("storage", sync);
     };
-  }, []);
+  }, [archiveDate]);
   useEffect(() => {
     if (welcomeOpen || selectorOpen) return;
     if (game?.phase === "answer") inputRef.current?.focus();
@@ -172,8 +196,10 @@ export default function Game() {
   // Read storage before acting: another tab may have locked or advanced a round
   // while this tab was suspended and its storage event was still queued.
   function syncCurrent() {
-    const today = utcDate();
-    const current = readProgress(today, stateRef.current);
+    const today = archiveDate ?? utcDate();
+    const current = archiveDate
+      ? stateRef.current
+      : readProgress(today, stateRef.current);
     if (today !== dateRef.current) {
       dateRef.current = today;
       setDate(today);
@@ -198,7 +224,7 @@ export default function Game() {
   function start() {
     const saved = syncCurrent();
     setNotice("");
-    if (!saved) save(newGame(utcDate()));
+    if (!saved) save(newGame(archiveDate ?? utcDate()));
     setWelcomeOpen(false);
   }
   function selectCharacter(id: CharacterId) {
@@ -291,8 +317,11 @@ export default function Game() {
         : [];
       if (
         !reports.some(
-          (r: { date: string; questionId: string }) =>
-            r.date === state.date && r.questionId === result.questionId,
+          (r: { date: string; questionId: string; answer?: unknown }) =>
+            r.date === state.date &&
+            r.questionId === result.questionId &&
+            typeof r.answer === "string" &&
+            normalize(r.answer) === normalize(result.answer),
         )
       )
         reports.push({
@@ -302,7 +331,7 @@ export default function Game() {
         });
       localStorage.setItem(key, JSON.stringify(reports));
       setReported(true);
-      setNotice("Saved on this device for review. Scores stay unchanged.");
+      setNotice("Saved on this device.");
     } catch {
       setNotice(
         "Feedback could not be saved because local storage is unavailable.",
@@ -344,7 +373,8 @@ export default function Game() {
           </i>
         </Link>
         <div className="header-right">
-          <span className="live-dot" /> DAILY DROP <b>#{number}</b>
+          <span className="live-dot" /> {archiveDate ? "ARCHIVE" : "DAILY DROP"}{" "}
+          <b>#{number}</b>
           {ready && !welcomeOpen && game && (
             <button
               className="avatar-control"
@@ -365,23 +395,39 @@ export default function Game() {
         </div>
       </header>
       <main>
+        {ready && (welcomeOpen || !game) && (
+          <nav className="archive-entry" aria-label="Puzzle archive">
+            <Link href="/unlimited">
+              {archiveDate ? "Back to archive" : "Unlock Unlimited"}
+            </Link>
+          </nav>
+        )}
         {!ready ? (
           <div className="loading">Finding the entrance…</div>
         ) : !game || welcomeOpen ? (
-          <Welcome
-            selected={selectedCharacter}
-            onSelect={selectCharacter}
-            onPlay={start}
-            status={
-              game?.phase === "complete" ? "complete" : game ? "resume" : "new"
-            }
-            number={number}
-          />
+          <>
+            <Welcome
+              selected={selectedCharacter}
+              onSelect={selectCharacter}
+              onPlay={start}
+              status={
+                game?.phase === "complete"
+                  ? "complete"
+                  : game
+                    ? "resume"
+                    : "new"
+              }
+              number={number}
+              archived={!!archiveDate}
+            />
+            {!archiveDate && <DailyHistory scores={scores} today={date} />}
+          </>
         ) : game.phase === "answer" ? (
           <section className="game-panel game-entry">
             <div className="game-top">
               <span>
-                DAILY #{number} <i>/</i> ROUND {game.index + 1} OF 7
+                {archiveDate ? "ARCHIVE" : "DAILY"} #{number} <i>/</i> ROUND{" "}
+                {game.index + 1} OF 7
               </span>
               <strong>
                 {total(game)} <small>PTS</small>
@@ -604,7 +650,8 @@ export default function Game() {
               <span>{getCharacter(selectedCharacter).name}</span>
             </div>
             <div className="eyebrow">
-              DAILY #{number} / THE DESCENT IS COMPLETE
+              {archiveDate ? "ARCHIVE" : "DAILY"} #{number} / THE DESCENT IS
+              COMPLETE
             </div>
             <h1 ref={headingRef} tabIndex={-1}>
               You went <em>deep.</em>
@@ -613,6 +660,8 @@ export default function Game() {
               {total(game)}
               <span>/700</span>
             </div>
+            <ScoreBellCurve points={total(game)} />
+            {!archiveDate && <DailyHistory scores={scores} today={date} />}
             <div className="distribution" aria-label="Rarity distribution">
               {TIERS.map((t, i) => {
                 const count = game.results.filter(
@@ -657,27 +706,37 @@ export default function Game() {
                 </div>
               ))}
             </div>
-            <button className="primary" onClick={share}>
-              Share your depth{" "}
-              <span>
-                <Arrow />
-              </span>
-            </button>
-            {shareFallback && (
-              <label className="share-fallback">
-                Copy your results
-                <textarea
-                  readOnly
-                  value={shareFallback}
-                  onFocus={(e) => e.target.select()}
-                />
-              </label>
+            {archiveDate ? (
+              <Link className="primary" href="/unlimited">
+                Back to archive
+              </Link>
+            ) : (
+              <>
+                <button className="primary" onClick={share}>
+                  Share your depth{" "}
+                  <span>
+                    <Arrow />
+                  </span>
+                </button>
+                {shareFallback && (
+                  <label className="share-fallback">
+                    Copy your results
+                    <textarea
+                      readOnly
+                      value={shareFallback}
+                      onFocus={(e) => e.target.select()}
+                    />
+                  </label>
+                )}
+                <p className="reset">
+                  NEXT DAILY DROP IN <strong>{resetTime}</strong>
+                  <br />
+                  <small>
+                    Resets at 00:00 UTC. Come back for a fresh descent.
+                  </small>
+                </p>
+              </>
             )}
-            <p className="reset">
-              NEXT DAILY DROP IN <strong>{resetTime}</strong>
-              <br />
-              <small>Resets at 00:00 UTC. Come back for a fresh descent.</small>
-            </p>
             <p className="editorial">
               Rarity tiers are provisional editorial estimates.
             </p>
@@ -694,6 +753,7 @@ export default function Game() {
           selected={selectedCharacter}
           onSelect={selectCharacter}
           onClose={() => setSelectorOpen(false)}
+          roundActive={game?.phase === "answer"}
         />
       )}
       <footer>

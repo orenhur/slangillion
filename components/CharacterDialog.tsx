@@ -7,10 +7,12 @@ export default function CharacterDialog({
   selected,
   onSelect,
   onClose,
+  roundActive,
 }: {
   selected: CharacterId;
   onSelect: (id: CharacterId) => void;
   onClose: () => void;
+  roundActive: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -51,9 +53,11 @@ export default function CharacterDialog({
             ×
           </button>
         </div>
-        <p className="dialog-timer-note">
-          Your round timer keeps running while you choose.
-        </p>
+        {roundActive && (
+          <p className="dialog-timer-note">
+            Your round timer keeps running while you choose.
+          </p>
+        )}
         <div className="dialog-preview">
           <CharacterArt id={selected} />
           <strong aria-live="polite">{getCharacter(selected).name}</strong>

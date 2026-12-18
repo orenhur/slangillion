@@ -549,6 +549,98 @@ footer i {
   color: #87778d;
   letter-spacing: -1px;
 }
+.score-curve {
+  margin: 12px 0 24px;
+  padding: 18px 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #191421;
+}
+.score-curve-label {
+  margin: 0 0 5px;
+  color: #cbbbda;
+  font: 700 11px var(--font-ui);
+}
+.score-curve h2 {
+  margin: 0;
+  color: #e6cbff;
+  font-size: clamp(22px, 5vw, 32px);
+}
+.score-curve-chart {
+  margin: 12px 6px 0;
+}
+.score-curve-plot {
+  position: relative;
+  height: clamp(76px, 20vw, 122px);
+}
+.score-curve-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    #b891e3 0 var(--score-x),
+    #59466c var(--score-x) 100%
+  );
+}
+.score-curve-marker {
+  position: absolute;
+  top: var(--score-y);
+  left: var(--score-x);
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #fff2d6;
+}
+.score-curve-axis {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding-top: 7px;
+  color: #cbbbda;
+  font: 600 10px var(--font-ui);
+}
+.score-curve-center {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.score-curve-legend {
+  margin: 12px 0 0;
+  color: #fff2d6;
+  font: 700 12px var(--font-ui);
+}
+.score-curve-legend::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.score-curve-note {
+  margin: 12px 0 8px;
+  color: #cbbbda;
+  font-size: 12px;
+}
+.score-curve summary {
+  cursor: pointer;
+  color: #e6cbff;
+  font: 700 12px var(--font-ui);
+  padding: 6px 0;
+}
+.score-curve table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  color: #e8daef;
+  font-size: 12px;
+}
+.score-curve th,
+.score-curve td {
+  padding: 6px 4px;
+  border-top: 1px solid var(--line);
+}
 .distribution {
   display: flex;
   gap: 10px;
@@ -607,6 +699,7 @@ footer i {
 .result-list strong {
   display: block;
   font-size: 14px;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .result-tier {
@@ -614,7 +707,7 @@ footer i {
 }
 .result-list b {
   font: 700 13px var(--font-ui);
-  width: 35px;
+  flex: 0 0 35px;
   text-align: right;
 }
 .reset {
@@ -1061,10 +1154,6 @@ footer i {
   letter-spacing: 1.2px;
   color: #b9a5c3;
 }
-.welcome-eyebrow > span {
-  color: #b789f8;
-  margin: 0 6px;
-}
 .welcome-selection h2 {
   font-family: var(--font-ui);
   font-weight: 900;
@@ -1202,23 +1291,9 @@ footer i {
   background: #d597f7;
   color: #201029;
 }
-.welcome-motto {
-  font-style: italic;
-  color: #eaddd1;
-  font-weight: 700;
-  font-size: 16px;
-  letter-spacing: 1px;
-  margin: 23px 0 18px;
-}
-.welcome-motto::before,
-.welcome-motto::after {
-  content: "";
-  display: inline-block;
-  vertical-align: middle;
-  width: 22px;
-  height: 2px;
-  background: #b868d3;
-  margin: 0 13px;
+.welcome-start {
+  max-width: 390px;
+  margin: 20px auto 0;
 }
 .welcome-play {
   font-family: var(--font-ui);
@@ -1238,21 +1313,13 @@ footer i {
   height: 25px;
 }
 .welcome-rules {
-  font-size: 12px;
-  font-weight: 700;
-  font-style: italic;
   color: #e2d2c9;
-  margin: 20px 0 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 10px 0 0;
 }
-.welcome-rules span {
-  color: #ce7deb;
-  margin: 0 7px;
-}
-.welcome-account {
-  font-size: 11px;
-  letter-spacing: 1.2px;
-  color: #b4a4b9;
-  margin: 0;
+.welcome-rules + .welcome-rules {
+  margin-top: 3px;
 }
 .welcome-fairness {
   color: #9f8faa;
@@ -1473,14 +1540,6 @@ html:has(.character-dialog[open]) {
   .selected-character > span {
     font-size: 8px;
   }
-  .welcome-motto {
-    font-size: 13px;
-  }
-  .welcome-motto::before,
-  .welcome-motto::after {
-    width: 15px;
-    margin: 0 8px;
-  }
   .avatar-control > span:not(:last-child) {
     display: none;
   }
@@ -1515,12 +1574,12 @@ html:has(.character-dialog[open]) {
   .welcome-scene {
     width: 100%;
     max-width: 490px;
-    aspect-ratio: 1/1.05;
+    aspect-ratio: 16/10;
     border-radius: 8px;
   }
   .preview-sprite {
-    width: 52%;
-    bottom: 24%;
+    width: 32%;
+    bottom: 13%;
   }
   .welcome-selection {
     width: 100%;
@@ -1562,25 +1621,17 @@ html:has(.character-dialog[open]) {
   .portrait-card {
     border-radius: 6px;
   }
-  .welcome-motto {
-    font-size: 15px;
-    margin: 20px 0 17px;
-  }
   .welcome-play {
     font-size: 25px;
     min-height: 61px;
   }
   .welcome-rules {
     font-size: 11px;
-    margin-top: 20px;
   }
   .scene-caption {
     font-size: 7px;
     padding: 27px 12px 13px;
     letter-spacing: 0.6px;
-  }
-  .welcome-account {
-    font-size: 10px;
   }
   .game-companion {
     margin: -12px 0 13px;
@@ -2290,4 +2341,98 @@ html:has(.character-dialog[open]) {
   .station-submit.primary {
     transition: none;
   }
+}
+
+.daily-history {
+  max-width: 520px;
+  margin: 0 auto 24px;
+  padding: 14px 16px;
+  color: #e8daef;
+  background: #191421;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-align: left;
+}
+.daily-streaks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0 0 10px;
+}
+.daily-streaks dt,
+.daily-history details p {
+  color: #cbbbda;
+  font-size: 12px;
+}
+.daily-streaks dd {
+  margin: 4px 0 0;
+  color: #e6cbff;
+  font-size: 19px;
+  font-weight: 800;
+}
+.daily-history summary {
+  padding: 8px 0;
+  cursor: pointer;
+  font-weight: 700;
+}
+.daily-history table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.daily-history th,
+.daily-history td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.daily-history th:last-child,
+.daily-history td:last-child {
+  text-align: right;
+}
+
+.archive-entry {
+  text-align: right;
+  padding-top: 12px;
+}
+
+.archive-entry a,
+.archive-pagination a {
+  color: #e6cbff;
+  font-weight: 700;
+}
+
+.archive-page {
+  padding-top: 24px;
+  padding-bottom: 35px;
+  max-width: 700px;
+}
+
+.archive-puzzles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  padding: 0;
+  gap: 10px;
+  list-style: none;
+}
+
+.archive-puzzles a {
+  display: grid;
+  gap: 6px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #191421;
+  color: #e6cbff;
+}
+
+.archive-puzzles time {
+  color: #cbbbda;
+  font-size: 12px;
+}
+
+.archive-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
 }

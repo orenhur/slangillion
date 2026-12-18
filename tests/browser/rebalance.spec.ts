@@ -18,6 +18,36 @@ function fixture(id: string): GameState {
   }
   throw new Error(`Missing fixture ${id}`);
 }
+for (const [input, canonical, points] of [
+  ["breaded", "breaded", 50],
+  ["motion", "motion", 20],
+  ["motionman", "motion man", 20],
+  ["motion man", "motion man", 20],
+  ["motion-man", "motion man", 20],
+] as const) {
+  test(`Rich accepts ${input} and scores ${points} points`, async ({
+    page,
+  }) => {
+    const state = fixture("rich");
+    await page.clock.install({ time: new Date(state.deadline - 25000) });
+    await page.addInitScript(
+      (saved) =>
+        localStorage.setItem(
+          `slangillion:v1:${saved.date}`,
+          JSON.stringify(saved),
+        ),
+      state,
+    );
+    await page.goto("/");
+    await page.getByRole("button", { name: "RESUME DAILY" }).click();
+    const answer = page.getByLabel("Your slang expression");
+    await answer.fill(input);
+    await answer.press("Enter");
+    await expect(page.locator(".reveal h1")).toHaveText(canonical);
+    await expect(page.locator(".points")).toHaveText(`+${points} POINTS`);
+  });
+}
+
 for (const row of [
   { id: "friend", invalid: "stranger", input: "brah", canonical: "bro" },
   { id: "money", invalid: "cash", input: "motion", canonical: "motion" },
@@ -63,7 +93,7 @@ for (const row of [
       (date) => JSON.parse(localStorage.getItem(`slangillion:v1:${date}`)!),
       state.date,
     );
-    expect(saved.results.at(-1).recognitionVersion).toBe(8);
+    expect(saved.results.at(-1).recognitionVersion).toBe(11);
     expect(saved.results.at(-1).points).toBeGreaterThan(0);
     expect(saved.results.length).toBe(state.results.length + 1);
   });

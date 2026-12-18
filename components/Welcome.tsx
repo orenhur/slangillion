@@ -10,12 +10,14 @@ export default function Welcome({
   onPlay,
   status,
   number,
+  archived = false,
 }: {
   selected: CharacterId;
   onSelect: (id: CharacterId) => void;
   onPlay: () => void;
   status: "new" | "resume" | "complete";
   number: string;
+  archived?: boolean;
 }) {
   const c = getCharacter(selected);
   return (
@@ -31,6 +33,24 @@ export default function Welcome({
         </svg>
         <h1 id="welcome-title">SLANGILLION</h1>
         <p>How deep is your slang?</p>
+        <div className="welcome-start">
+          <button className="primary welcome-play" onClick={onPlay}>
+            {status === "complete"
+              ? "VIEW RESULTS"
+              : status === "resume"
+                ? "RESUME DAILY"
+                : archived
+                  ? "PLAY ARCHIVED PUZZLE"
+                  : "PLAY DAILY"}
+            <Arrow down />
+          </button>
+          <p className="welcome-rules">
+            Give one slang answer per prompt. Rarer answers earn more points.
+          </p>
+          <p className="welcome-rules">
+            7 rounds · 25 seconds per round · 700 possible points
+          </p>
+        </div>
       </div>
       <div className="welcome-content">
         <div className="welcome-scene">
@@ -54,7 +74,7 @@ export default function Welcome({
         </div>
         <div className="welcome-selection">
           <div className="welcome-eyebrow">
-            DAILY DROP #{number} <span>•</span> ALL CHARACTERS FREE
+            {archived ? "ARCHIVE PUZZLE" : "DAILY DROP"} #{number}
           </div>
           <h2>
             CHOOSE YOUR
@@ -70,22 +90,6 @@ export default function Welcome({
           </div>
           <p className="character-description">{c.description}</p>
           <CharacterPicker selected={selected} onSelect={onSelect} />
-          <p className="welcome-motto">Same game. Your style.</p>
-          <button className="primary welcome-play" onClick={onPlay}>
-            {status === "complete"
-              ? "VIEW RESULTS"
-              : status === "resume"
-                ? "RESUME DAILY"
-                : "PLAY DAILY"}
-            <Arrow down />
-          </button>
-          <p className="welcome-rules">
-            7 rounds <span>•</span> 25 seconds <span>•</span> 700 points
-          </p>
-          <p className="welcome-account">No account needed</p>
-          <p className="welcome-fairness">
-            Characters are cosmetic. Your words do the work.
-          </p>
         </div>
       </div>
     </section>

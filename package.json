@@ -11,7 +11,8 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "test:browser": "playwright test",
     "format": "prettier --write .",
-    "docs:slang": "node --import tsx scripts/generate-slang-report.ts"
+    "docs:slang": "node --import tsx scripts/generate-slang-report.ts",
+    "puzzles:batch": "node --import tsx scripts/validate-puzzle-batches.ts"
   },
   "dependencies": {
     "next": "^16.0.0",

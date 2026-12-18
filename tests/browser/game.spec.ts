@@ -66,6 +66,19 @@ test("complete daily game, resume, all reveals and clipboard fallback", async ({
             JSON.parse(localStorage.getItem("slangillion:feedback")!).length,
         ),
       ).toBe(1);
+      await page
+        .getByLabel("Your slang expression")
+        .fill("another invented expression");
+      await page.getByLabel("Your slang expression").press("Enter");
+      await page
+        .getByRole("button", { name: "My answer should count" })
+        .click();
+      expect(
+        await page.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem("slangillion:feedback")!).length,
+        ),
+      ).toBe(2);
     }
     await page.getByLabel("Your slang expression").fill(answer);
     await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
@@ -91,9 +104,9 @@ test("complete daily game, resume, all reveals and clipboard fallback", async ({
   );
   await page.getByRole("button", { name: "Share your depth" }).click();
   await expect(page.getByRole("status")).toContainText("Results copied");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
-    "Score: 315/700",
-  );
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("Score: 315/700");
+  expect(copied).toMatch(/Estimated rank: .*percentile/);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -341,7 +354,7 @@ test("phone widths and reduced motion keep the game usable", async ({
     await page.goto("/");
     await expect(
       page.getByRole("button", { name: "Play Daily" }),
-    ).toBeVisible();
+    ).toBeInViewport({ ratio: 1 });
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -360,8 +373,10 @@ test("phone widths and reduced motion keep the game usable", async ({
 test("midnight restores an already-started new daily instead of restarting it", async ({
   page,
 }) => {
-  await page.clock.install({ time: new Date("2026-11-04T23:59:59Z") });
+  await page.clock.install({ time: new Date("2026-11-04T23:59:55Z") });
+  await page.clock.pauseAt(new Date("2026-11-04T23:59:59Z"));
   await page.goto("/");
+  await page.clock.runFor(400);
   await expect(page.getByRole("button", { name: "Play Daily" })).toBeVisible();
   const { newGame, submit, advance } = await import("../../lib/game");
   const date = "2026-11-05";

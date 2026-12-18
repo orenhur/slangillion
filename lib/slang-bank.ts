@@ -1,3 +1,21 @@
+import {
+  WORD_REVIEW_ALIASES,
+  WORD_REVIEW_GROUPS,
+} from "./slang-bank-word-review";
+import {
+  NEXT_PROMPT_GROUPS,
+  NEXT_PROMPT_UNDERGROUND,
+} from "./slang-bank-next-prompts";
+import {
+  NEW_PROMPT_GROUPS,
+  NEW_PROMPT_UNDERGROUND,
+} from "./slang-bank-new-prompts";
+import { ARCHIVE_VOCABULARY } from "./slang-bank-archive";
+import {
+  COVERAGE_GROUPS,
+  COVERAGE_TIERS,
+  COVERAGE_REMOVED_ALIASES,
+} from "./slang-bank-coverage";
 import { REGIONAL_AND_ERA_GROUPS } from "./slang-bank-regional";
 import { RARITY_REVIEW } from "./slang-rarity-review";
 import { EXPANSION_GROUPS } from "./slang-bank-expansion";
@@ -1001,7 +1019,29 @@ const slangCheatSheet =
 const australianGlossary =
   "https://github.com/chhua014/Australian_Slang_Idioms/blob/main/index.html";
 const communitySources: Record<string, string> = {
+  "drunk:slopped": `${wordNet}/adj.all.yaml`,
+  "confused:bemused": `${wordNet}/adj.all.yaml`,
+  "confused:confounded": `${wordNet}/adj.all.yaml`,
+  "fast:at breakneck speed": `${wordNet}/adj.all.yaml`,
+  "surprised:gobsmacked": `${wordNet}/adj.all.yaml`,
+  "drunk:blotto": `${wordNet}/adj.all.yaml`,
+  "drunk:blind drunk": `${wordNet}/adj.all.yaml`,
+  "drunk:crocked": `${wordNet}/adj.all.yaml`,
+  "drunk:pie eyed": `${wordNet}/adj.all.yaml`,
+  "drunk:pixilated": `${wordNet}/adj.all.yaml`,
+  "drunk:sloshed": `${wordNet}/adj.all.yaml`,
+  "drunk:soused": `${wordNet}/adj.all.yaml`,
+  "drunk:sozzled": `${wordNet}/adj.all.yaml`,
+  "drunk:squiffy": `${wordNet}/adj.all.yaml`,
+  "drunk:tiddly": `${wordNet}/adj.all.yaml`,
+  "confused:at a loss": `${wordNet}/adj.all.yaml`,
+  "confused:befuddled": `${wordNet}/adj.all.yaml`,
+  "confused:nonplussed": `${wordNet}/adj.all.yaml`,
+  "confused:mixed up": `${wordNet}/adj.all.yaml`,
   "money:motza": australianGlossary,
+  "lying:hoodwinking": `${wordNet}/verb.communication.yaml`,
+  "lying:playing false": `${wordNet}/verb.communication.yaml`,
+  "leaving:scoot off": `${wordNet}/verb.motion.yaml`,
   "money:sugar": `${wordNet}/noun.possession.yaml`,
   "leaving:do the harry": australianGlossary,
   "leaving:hightail it": `${wordNet}/verb.motion.yaml`,
@@ -1093,6 +1133,11 @@ const familiarAnswers = new Set([
   "spill the tea",
   "walk of shame",
 ]);
+const undergroundByPrompt: Record<string, string> = {
+  ...PRE_RARITY_UNDERGROUND_ANSWERS,
+  ...NEW_PROMPT_UNDERGROUND,
+  ...NEXT_PROMPT_UNDERGROUND,
+};
 const buildBank = (entries: typeof groups): SlangEntry[] =>
   Object.entries(entries).flatMap(([question, tiers]) =>
     tiers.flatMap(([tier, rows]) =>
@@ -1108,7 +1153,7 @@ const buildBank = (entries: typeof groups): SlangEntry[] =>
         const source = communitySources[`${question}:${canonical}`];
         const sourceTier = scoreReviews[`${question}:${canonical}`] ?? tier;
         const reviewedTier: Tier =
-          PRE_RARITY_UNDERGROUND_ANSWERS[question] === canonical
+          undergroundByPrompt[question] === canonical
             ? 4
             : sourceTier === 1
               ? 1
@@ -1143,9 +1188,46 @@ export const PRE_REGIONAL_BANK = preRarityBank.map((entry) => {
   PRE_RARITY_TIERS.set(`${entry.question}:${entry.canonical}`, entry.tier);
   return { ...entry, tier, points: TIERS[tier - 1].points };
 });
-export const SLANG_BANK = [
+export const PRE_COVERAGE_BANK = [
   ...PRE_REGIONAL_BANK,
   ...buildBank(REGIONAL_AND_ERA_GROUPS),
+];
+export const PRE_ARCHIVE_VOCABULARY_BANK = [
+  ...PRE_COVERAGE_BANK.flatMap((entry) => {
+    const key = `${entry.question}:${entry.canonical}`;
+    const tier = COVERAGE_TIERS[key];
+    if (tier === null) return [];
+    const removedAliases = COVERAGE_REMOVED_ALIASES[key];
+    if (tier === undefined && !removedAliases) return [entry];
+    const reviewedTier = tier ?? entry.tier;
+    return [
+      {
+        ...entry,
+        tier: reviewedTier,
+        points: TIERS[reviewedTier - 1].points,
+        aliases: entry.aliases.filter(
+          (alias) => !removedAliases?.includes(alias),
+        ),
+      },
+    ];
+  }),
+  ...buildBank(COVERAGE_GROUPS),
+];
+export const PRE_WORD_REVIEW_BANK = [
+  ...PRE_ARCHIVE_VOCABULARY_BANK,
+  ...buildBank(ARCHIVE_VOCABULARY),
+  ...buildBank(NEW_PROMPT_GROUPS),
+  ...buildBank(NEXT_PROMPT_GROUPS),
+];
+export const SLANG_BANK = [
+  ...PRE_WORD_REVIEW_BANK.map((entry) => {
+    const variants =
+      WORD_REVIEW_ALIASES[`${entry.question}:${entry.canonical}`];
+    return variants
+      ? { ...entry, aliases: [...entry.aliases, ...variants] }
+      : entry;
+  }),
+  ...buildBank(WORD_REVIEW_GROUPS),
 ];
 export const UNDERGROUND_ANSWERS = Object.fromEntries(
   SLANG_BANK.filter((entry) => entry.tier === 4).map((entry) => [
@@ -1153,4 +1235,8 @@ export const UNDERGROUND_ANSWERS = Object.fromEntries(
     entry.canonical,
   ]),
 );
-export const OVERHAULED_QUESTIONS = Object.keys(groups);
+export const OVERHAULED_QUESTIONS = [
+  ...Object.keys(groups),
+  ...Object.keys(NEW_PROMPT_GROUPS),
+  ...Object.keys(NEXT_PROMPT_GROUPS),
+];

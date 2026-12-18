@@ -151,8 +151,8 @@ test("distinct expressions stay distinct instead of becoming a single generic an
 test("invalid attempts are a no-op for all categories; valid answers lock once", () => {
   for (const q of OVERHAULED_QUESTIONS) {
     let state: GameState | undefined;
-    outer: for (let day = 1; day <= 100; day++) {
-      const date = new Date(Date.UTC(2026, 0, day)).toISOString().slice(0, 10);
+    outer: for (let day = 23; day < 53; day++) {
+      const date = new Date(Date.UTC(2026, 11, day)).toISOString().slice(0, 10);
       let s = newGame(date, 1000);
       for (let i = 0; i < 7; i++) {
         if (dailyQuestions(date)[i].id === q) {
@@ -193,9 +193,9 @@ test("invalid attempts are a no-op for all categories; valid answers lock once",
     assert.equal(timedOut.results.at(-1)?.timedOut, true);
   }
 });
-test("existing question order is unchanged", () => {
+test("new prompts append to the original question bank", () => {
   assert.deepEqual(
-    QUESTIONS.map((q) => q.id),
+    QUESTIONS.slice(0, LEGACY.length).map((q) => q.id),
     LEGACY.map((q) => q.id),
   );
 });

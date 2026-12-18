@@ -65,3 +65,21 @@ The environment proxy returned HTTP 403 for direct requests to Wiktionary, Green
 - The Gen Z dataset documented *poggers* as an expression of excitement and *hot girl summer* as a phrase associated with going out and having fun. [Gen Z slang dataset](https://github.com/kaspercools/genz-dataset/blob/main/genz_slang.csv)
 
 The Singlish word list inspected contained spellings without definitions. Singlish entries reviewed editorially retain pending source status. [Singlish word list](https://github.com/fabkravmaga/singlish-dictionary/blob/master/singlish.dictionary)
+
+## Prompt and rarity audit — December 3, 2026
+
+Reviewed the 15 prompt lists for additional slang, category fit, and recent additions whose scoring did not match the existing rarity scale. This pass removed six entries with weak prompt fit, including *rizz* under Talking and *bougie* under Rich. It also removed *brass farthing* as a standalone alias for *not a brass farthing*, where dropping the negation changes the meaning.
+
+Open English WordNet corroborated the deception sense of *hoodwink* and *play false*, and the rapid-movement sense of *scoot*. Other additions were selected editorially, with their source status recorded in the answer audit. [WordNet source files](https://github.com/globalwordnet/english-wordnet/tree/main/src/yaml)
+
+## Expanded puzzle rotation
+
+Added prompt-specific banks for Drunk, Confused, and Easy, with one Underground answer per prompt. Open English WordNet corroborated the relevant senses of expressions including *blotto*, *squiffy*, *tiddly*, and *nonplussed*. Other additions retain editorial rarity assignments and pending source status as recorded in the current answer audit. [Open English WordNet adjective data](https://github.com/globalwordnet/english-wordnet/blob/main/src/yaml/adj.all.yaml)
+
+## January puzzle rotation
+
+Added Fast, Scared, and Surprised to the rotation beginning January 6, 2027. The answer banks include conversational phrases, idioms, and, for Surprised, natural exclamations. Open English WordNet corroborated the speed sense of *breakneck* and the surprise sense of *gobsmacked*. The rarity tiers are editorial estimates. [Open English WordNet adjective data](https://github.com/globalwordnet/english-wordnet/blob/main/src/yaml/adj.all.yaml)
+
+## Word bank coverage review
+
+Reviewed all 21 prompts for missing everyday slang, regional idioms, and variants of existing answers. New variants inherit the established answer's tier. Open English WordNet corroborated *slopped* for Drunk and *bemused* and *confounded* for Confused. The remaining additions carry their editorial review status in the answer audit. [Open English WordNet adjective data](https://github.com/globalwordnet/english-wordnet/blob/main/src/yaml/adj.all.yaml)

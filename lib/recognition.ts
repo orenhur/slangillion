@@ -1,6 +1,9 @@
 import {
+  PRE_ARCHIVE_VOCABULARY_QUESTIONS,
+  PRE_COVERAGE_QUESTIONS,
   PRE_EXPANSION_QUESTIONS,
   PRE_REGIONAL_QUESTIONS,
+  PRE_WORD_REVIEW_QUESTIONS,
   QUESTIONS,
   type Answer,
   type Question,
@@ -27,9 +30,13 @@ const buildIndexes = (questions: Question[]) =>
 const indexes = {
   5: buildIndexes(PRE_EXPANSION_QUESTIONS),
   6: buildIndexes(PRE_REGIONAL_QUESTIONS),
-  8: buildIndexes(QUESTIONS),
+  8: buildIndexes(PRE_COVERAGE_QUESTIONS),
+  9: buildIndexes(PRE_ARCHIVE_VOCABULARY_QUESTIONS),
+  10: buildIndexes(PRE_WORD_REVIEW_QUESTIONS),
+  11: buildIndexes(QUESTIONS),
 };
-export type BankVersion = 5 | 6 | 7 | 8;
+export const CURRENT_BANK_VERSION = 11;
+export type BankVersion = 5 | 6 | 7 | 8 | 9 | 10 | typeof CURRENT_BANK_VERSION;
 function safeTokenTypo(input: string, target: string): boolean {
   if (input.length < 5 || !/^\p{L}+$/u.test(input) || !/^\p{L}+$/u.test(target))
     return false;
@@ -84,7 +91,7 @@ function safePhraseTypo(input: string, target: string): boolean {
 export function recognize(
   questionId: string,
   input: string,
-  version: BankVersion = 8,
+  version: BankVersion = CURRENT_BANK_VERSION,
 ): Recognition | null {
   if (input.length > 80) return null;
   const index = indexes[version === 7 ? 6 : version].get(questionId);
@@ -160,7 +167,7 @@ export function suggestCorrection(
       ? match.answer.canonical
       : null;
 
-  const index = indexes[8].get(questionId);
+  const index = indexes[CURRENT_BANK_VERSION].get(questionId);
   if (!index || !key) return null;
   const tokens = key.split(" ");
   const candidates = new Set<string>();

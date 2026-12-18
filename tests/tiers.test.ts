@@ -31,7 +31,7 @@ test("one canonical Underground answer per prompt; its aliases inherit 100", () 
       const result = evaluate(q.id, input);
       assert.equal(result.points, 100, input);
       assert.equal(result.tier, 4);
-      assert.equal(result.recognitionVersion, 8);
+      assert.equal(result.recognitionVersion, 11);
     }
     for (const a of q.answers.filter((a) => a.tier !== 4))
       assert.ok([20, 50, 85].includes(a.points));
@@ -113,7 +113,7 @@ test("expanded words score in new rounds and old rounds use their original bank"
 
   const expanded = evaluate(question.id, question.answers.at(-1)!.canonical);
   assert.ok(expanded.points > 0);
-  assert.equal(expanded.recognitionVersion, 8);
+  assert.equal(expanded.recognitionVersion, 11);
   const incorrectVersion = { ...expanded, recognitionVersion: 5 as const };
   assert.equal(
     restore(JSON.stringify({ ...state, results: [incorrectVersion] }), date),
@@ -164,7 +164,7 @@ test("new regional words score with their aliases while version 7 keeps its bank
   const regional = evaluate("money", "motser");
   assert.equal(regional.canonical, "motza");
   assert.equal(regional.points, 85);
-  assert.equal(regional.recognitionVersion, 8);
+  assert.equal(regional.recognitionVersion, 11);
   assert.deepEqual(
     restore(JSON.stringify({ ...state, results: [regional] }), date)?.results,
     [regional],
@@ -179,4 +179,47 @@ test("new regional words score with their aliases while version 7 keeps its bank
     ),
     null,
   );
+});
+
+test("coverage review scores new answers and preserves removed answers in saved rounds", () => {
+  assert.equal(evaluate("money", "smackers").points, 85);
+  assert.equal(evaluate("partying", "afterparty").points, 20);
+  assert.equal(evaluate("rich", "motion").points, 20);
+  assert.equal(evaluate("rich", "bag getter").points, 20);
+  assert.equal(evaluate("poor", "not a brass farthing").points, 85);
+  assert.equal(evaluate("poor", "brass farthing").points, 0);
+  assert.equal(evaluate("talking", "rizz").points, 0);
+
+  const date = Array.from(
+    { length: 30 },
+    (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`,
+  ).find((day) => dailyQuestions(day)[0].id === "talking")!;
+  const result = {
+    questionId: "talking",
+    answer: "rizz",
+    canonical: "rizz",
+    tier: 1,
+    points: 20,
+    timedOut: false,
+    recognitionVersion: 8,
+  };
+  const state = { ...newGame(date, 1000), phase: "reveal", results: [result] };
+  assert.deepEqual(restore(JSON.stringify(state), date)?.results, [result]);
+});
+
+test("word review aliases inherit their tier and older scores retain their vocabulary version", () => {
+  assert.equal(evaluate("rich", "got motion").points, 20);
+  assert.equal(evaluate("fast", "like a dose of the salts").points, 100);
+
+  const date = Array.from(
+    { length: 30 },
+    (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`,
+  ).find((day) => dailyQuestions(day)[0].id === "rich")!;
+  const original = { ...evaluate("rich", "motion"), recognitionVersion: 10 };
+  const state = {
+    ...newGame(date, 1000),
+    phase: "reveal",
+    results: [original],
+  };
+  assert.deepEqual(restore(JSON.stringify(state), date)?.results, [original]);
 });

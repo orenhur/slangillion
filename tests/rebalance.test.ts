@@ -70,9 +70,9 @@ test("ordinary synonyms and their former aliases cannot score in the revised ban
     for (const word of words)
       assert.equal(recognize(q, word), null, `${q}:${word}`);
 });
-test("all fifteen categories have a substantial bank and a real answer at every scoring tier", () => {
+test("all categories have a substantial bank and a real answer at every scoring tier", () => {
   const counts = QUESTIONS.map((q) => q.answers.length);
-  assert.equal(counts.length, 15);
+  assert.equal(counts.length, 21);
   for (const q of QUESTIONS) {
     assert.ok(q.answers.length >= 45, q.id);
     for (const tier of [1, 2, 3, 4])

@@ -83,3 +83,9 @@ Added Fast, Scared, and Surprised to the rotation beginning January 6, 2027. The
 ## Word bank coverage review
 
 Reviewed all 21 prompts for missing everyday slang, regional idioms, and variants of existing answers. New variants inherit the established answer's tier. Open English WordNet corroborated *slopped* for Drunk and *bemused* and *confounded* for Confused. The remaining additions carry their editorial review status in the answer audit. [Open English WordNet adjective data](https://github.com/globalwordnet/english-wordnet/blob/main/src/yaml/adj.all.yaml)
+
+## Opening puzzle and current daily coverage
+
+Reviewed the seven prompts in Puzzle #001 and the additional prompts in the current daily. Parsed Open English WordNet entries against each prompt's sense and compared candidate terms against the existing answer bank. Retrieved several public internet slang glossaries to check online usage. Terms with a matching definition carry a source link in the answer audit. Other additions were selected editorially. Rarity is an editorial estimate. [Open English WordNet](https://github.com/globalwordnet/english-wordnet/tree/main/src/yaml) · [SlangPedia](https://github.com/SlangPedia/slangpedia.github.io/blob/main/index.html) · [Gen Z slang dataset](https://github.com/kaspercools/genz-dataset/blob/main/genz_slang.csv)
+
+The environment blocked direct access to Wiktionary, Green’s Dictionary of Slang, Urban Dictionary, Datamuse, and the Dictionary of Slang at Peevish.

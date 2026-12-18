@@ -2,6 +2,7 @@ import {
   PRE_ARCHIVE_VOCABULARY_QUESTIONS,
   PRE_COVERAGE_QUESTIONS,
   PRE_EXPANSION_QUESTIONS,
+  PRE_ONLINE_REVIEW_QUESTIONS,
   PRE_REGIONAL_QUESTIONS,
   PRE_WORD_REVIEW_QUESTIONS,
   QUESTIONS,
@@ -33,10 +34,12 @@ const indexes = {
   8: buildIndexes(PRE_COVERAGE_QUESTIONS),
   9: buildIndexes(PRE_ARCHIVE_VOCABULARY_QUESTIONS),
   10: buildIndexes(PRE_WORD_REVIEW_QUESTIONS),
-  11: buildIndexes(QUESTIONS),
+  11: buildIndexes(PRE_ONLINE_REVIEW_QUESTIONS),
+  12: buildIndexes(QUESTIONS),
 };
-export const CURRENT_BANK_VERSION = 11;
-export type BankVersion = 5 | 6 | 7 | 8 | 9 | 10 | typeof CURRENT_BANK_VERSION;
+export const CURRENT_BANK_VERSION = 12;
+export type BankVersion =
+  5 | 6 | 7 | 8 | 9 | 10 | 11 | typeof CURRENT_BANK_VERSION;
 function safeTokenTypo(input: string, target: string): boolean {
   if (input.length < 5 || !/^\p{L}+$/u.test(input) || !/^\p{L}+$/u.test(target))
     return false;

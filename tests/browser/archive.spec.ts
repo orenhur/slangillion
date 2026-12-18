@@ -5,7 +5,7 @@ test("Unlimited opens past puzzles and archive replays never change daily saves"
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const date = "2026-01-02";
+  const date = "2026-01-01";
   const dailySave = JSON.stringify(newGame(date, Date.parse(date)));
   await page.addInitScript(
     ({ date, dailySave }) => {
@@ -27,15 +27,26 @@ test("Unlimited opens past puzzles and archive replays never change daily saves"
   const dayTwoPage = Math.ceil((elapsedDays - 1) / 30);
   if (dayTwoPage !== oldestPage)
     await page.goto(`/unlimited?page=${dayTwoPage}`);
-  await page.getByRole("link", { name: /Puzzle #002/ }).click();
+  await expect(page.getByRole("link", { name: /Puzzle #002/ })).toBeVisible();
+  if (dayTwoPage !== oldestPage)
+    await page.goto(`/unlimited?page=${oldestPage}`);
+  await page.getByRole("link", { name: /Puzzle #001/ }).click();
   await page.getByRole("button", { name: "Play archived puzzle" }).click();
+  const answers: Record<string, string> = {
+    talking: "schmooze",
+    embarrassing: "lost aura",
+    rich: "he's got motion",
+    excellent: "spiffing",
+    money: "big bucks",
+    laughing: "snicker",
+    friend: "crony",
+  };
   const questions = dailyQuestions(date);
   for (const [index, question] of questions.entries()) {
     await expect(
       page.getByRole("heading", { name: question.label, exact: true }),
     ).toBeVisible();
-    const answer = question.answers.find((entry) => entry.tier === 1)!;
-    await page.getByLabel("Your slang expression").fill(answer.canonical);
+    await page.getByLabel("Your slang expression").fill(answers[question.id]);
     await page.getByLabel("Your slang expression").press("Enter");
     await page
       .getByRole("button", {
@@ -43,7 +54,7 @@ test("Unlimited opens past puzzles and archive replays never change daily saves"
       })
       .click();
   }
-  await expect(page.locator(".final-score")).toContainText("140");
+  await expect(page.locator(".final-score")).toContainText("325");
   await expect(page.getByRole("region", { name: "Daily stats" })).toHaveCount(
     0,
   );

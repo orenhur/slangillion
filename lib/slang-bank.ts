@@ -1,4 +1,8 @@
 import {
+  ONLINE_REVIEW_ALIASES,
+  ONLINE_REVIEW_GROUPS,
+} from "./slang-bank-online-review";
+import {
   WORD_REVIEW_ALIASES,
   WORD_REVIEW_GROUPS,
 } from "./slang-bank-word-review";
@@ -1018,7 +1022,67 @@ const slangCheatSheet =
   "https://github.com/th3gh0s8/Slang-Cheat-Sheet/blob/main/README.md";
 const australianGlossary =
   "https://github.com/chhua014/Australian_Slang_Idioms/blob/main/index.html";
+const slangPedia =
+  "https://github.com/SlangPedia/slangpedia.github.io/blob/main/index.html";
 const communitySources: Record<string, string> = {
+  "money:big bucks": `${wordNet}/noun.possession.yaml`,
+  "money:megabucks": `${wordNet}/noun.possession.yaml`,
+  "money:a bundle": `${wordNet}/noun.possession.yaml`,
+  "money:a pile": `${wordNet}/noun.possession.yaml`,
+  "money:cold cash": `${wordNet}/noun.possession.yaml`,
+  "money:ready cash": `${wordNet}/noun.possession.yaml`,
+  "talking:schmooze": `${wordNet}/verb.communication.yaml`,
+  "talking:yack away": `${wordNet}/verb.communication.yaml`,
+  "talking:confabulate": `${wordNet}/verb.communication.yaml`,
+  "talking:claver": `${wordNet}/verb.communication.yaml`,
+  "talking:chaffer": `${wordNet}/verb.communication.yaml`,
+  "talking:jawbone": `${wordNet}/verb.communication.yaml`,
+  "talking:blither": `${wordNet}/verb.communication.yaml`,
+  "talking:twaddle": `${wordNet}/verb.communication.yaml`,
+  "talking:smatter": `${wordNet}/verb.communication.yaml`,
+  "talking:maunder": `${wordNet}/verb.communication.yaml`,
+  "talking:confab": `${wordNet}/noun.communication.yaml`,
+  "friend:crony": `${wordNet}/noun.person.yaml`,
+  "rich:nob": `${wordNet}/noun.person.yaml`,
+  "rich:man of means": `${wordNet}/noun.person.yaml`,
+  "rich:mogul": `${wordNet}/noun.person.yaml`,
+  "rich:tycoon": `${wordNet}/noun.person.yaml`,
+  "laughing:chuckle": `${wordNet}/verb.body.yaml`,
+  "laughing:giggle": `${wordNet}/verb.body.yaml`,
+  "laughing:snicker": `${wordNet}/verb.body.yaml`,
+  "laughing:snigger": `${wordNet}/verb.body.yaml`,
+  "laughing:cackle": `${wordNet}/verb.body.yaml`,
+  "laughing:bray": `${wordNet}/verb.body.yaml`,
+  "laughing:titter": `${wordNet}/verb.body.yaml`,
+  "laughing:cachinnate": `${wordNet}/verb.body.yaml`,
+  "excellent:groovy": `${wordNet}/adj.all.yaml`,
+  "excellent:neat": `${wordNet}/adj.all.yaml`,
+  "excellent:nifty": `${wordNet}/adj.all.yaml`,
+  "excellent:smashing": `${wordNet}/adj.all.yaml`,
+  "excellent:bang-up": `${wordNet}/adj.all.yaml`,
+  "excellent:spiffing": `${wordNet}/adj.all.yaml`,
+  "excellent:fantabulous": `${wordNet}/adj.all.yaml`,
+  "excellent:corking": `${wordNet}/adj.all.yaml`,
+  "excellent:slap-up": `${wordNet}/adj.all.yaml`,
+  "excellent:ripping": `${wordNet}/adj.all.yaml`,
+  "excellent:top-flight": `${wordNet}/adj.all.yaml`,
+  "excellent:top-hole": `${wordNet}/adj.all.yaml`,
+  "excellent:topping": `${wordNet}/adj.all.yaml`,
+  "tired:worn out": `${wordNet}/adj.all.yaml`,
+  "tired:flagging": `${wordNet}/adj.all.yaml`,
+  "tired:drooping": `${wordNet}/adj.all.yaml`,
+  "tired:fagged": `${wordNet}/adj.all.yaml`,
+  "embarrassing:mortifying": `${wordNet}/adj.all.yaml`,
+  "partying:high jinks": `${wordNet}/noun.act.yaml`,
+  "partying:revelry": `${wordNet}/noun.act.yaml`,
+  "rich:motion": slangPedia,
+  "excellent:clutch": slangPedia,
+  "excellent:on fleek": slangPedia,
+  "excellent:gucci": slangPedia,
+  "excellent:understood the assignment": slangPedia,
+  "excellent:deluxe": slangPedia,
+  "excellent:purr": slangPedia,
+  "laughing:sending me": slangPedia,
   "drunk:slopped": `${wordNet}/adj.all.yaml`,
   "confused:bemused": `${wordNet}/adj.all.yaml`,
   "confused:confounded": `${wordNet}/adj.all.yaml`,
@@ -1219,7 +1283,7 @@ export const PRE_WORD_REVIEW_BANK = [
   ...buildBank(NEW_PROMPT_GROUPS),
   ...buildBank(NEXT_PROMPT_GROUPS),
 ];
-export const SLANG_BANK = [
+export const PRE_ONLINE_REVIEW_BANK = [
   ...PRE_WORD_REVIEW_BANK.map((entry) => {
     const variants =
       WORD_REVIEW_ALIASES[`${entry.question}:${entry.canonical}`];
@@ -1228,6 +1292,16 @@ export const SLANG_BANK = [
       : entry;
   }),
   ...buildBank(WORD_REVIEW_GROUPS),
+];
+export const SLANG_BANK = [
+  ...PRE_ONLINE_REVIEW_BANK.map((entry) => {
+    const variants =
+      ONLINE_REVIEW_ALIASES[`${entry.question}:${entry.canonical}`];
+    return variants
+      ? { ...entry, aliases: [...entry.aliases, ...variants] }
+      : entry;
+  }),
+  ...buildBank(ONLINE_REVIEW_GROUPS),
 ];
 export const UNDERGROUND_ANSWERS = Object.fromEntries(
   SLANG_BANK.filter((entry) => entry.tier === 4).map((entry) => [

@@ -89,6 +89,13 @@ export function evaluate(
 ): Result {
   return evaluateCurrentBank(questionId, input, timedOut, CURRENT_BANK_VERSION);
 }
+function evaluateV11(
+  questionId: string,
+  input: string,
+  timedOut: boolean,
+): Result {
+  return evaluateCurrentBank(questionId, input, timedOut, 11);
+}
 function evaluateV10(
   questionId: string,
   input: string,
@@ -194,6 +201,7 @@ export function resultTier(result: Result | undefined): Tier | null {
     result.recognitionVersion === 8 ||
     result.recognitionVersion === 9 ||
     result.recognitionVersion === 10 ||
+    result.recognitionVersion === 11 ||
     result.recognitionVersion === CURRENT_BANK_VERSION
   )
     return result.tier as Tier;
@@ -317,6 +325,7 @@ export function restore(raw: string | null, date: string): GameState | null {
         r.recognitionVersion !== 8 &&
         r.recognitionVersion !== 9 &&
         r.recognitionVersion !== 10 &&
+        r.recognitionVersion !== 11 &&
         r.recognitionVersion !== CURRENT_BANK_VERSION
       )
         return null;
@@ -330,6 +339,7 @@ export function restore(raw: string | null, date: string): GameState | null {
         8: evaluateV8,
         9: evaluateV9,
         10: evaluateV10,
+        11: evaluateV11,
         [CURRENT_BANK_VERSION]: evaluate,
       };
       const checked = (

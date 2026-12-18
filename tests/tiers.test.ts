@@ -31,7 +31,7 @@ test("one canonical Underground answer per prompt; its aliases inherit 100", () 
       const result = evaluate(q.id, input);
       assert.equal(result.points, 100, input);
       assert.equal(result.tier, 4);
-      assert.equal(result.recognitionVersion, 11);
+      assert.equal(result.recognitionVersion, 12);
     }
     for (const a of q.answers.filter((a) => a.tier !== 4))
       assert.ok([20, 50, 85].includes(a.points));
@@ -113,7 +113,7 @@ test("expanded words score in new rounds and old rounds use their original bank"
 
   const expanded = evaluate(question.id, question.answers.at(-1)!.canonical);
   assert.ok(expanded.points > 0);
-  assert.equal(expanded.recognitionVersion, 11);
+  assert.equal(expanded.recognitionVersion, 12);
   const incorrectVersion = { ...expanded, recognitionVersion: 5 as const };
   assert.equal(
     restore(JSON.stringify({ ...state, results: [incorrectVersion] }), date),
@@ -164,7 +164,7 @@ test("new regional words score with their aliases while version 7 keeps its bank
   const regional = evaluate("money", "motser");
   assert.equal(regional.canonical, "motza");
   assert.equal(regional.points, 85);
-  assert.equal(regional.recognitionVersion, 11);
+  assert.equal(regional.recognitionVersion, 12);
   assert.deepEqual(
     restore(JSON.stringify({ ...state, results: [regional] }), date)?.results,
     [regional],
